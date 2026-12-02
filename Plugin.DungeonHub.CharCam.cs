@@ -50,6 +50,10 @@ public sealed partial class Plugin
         100233,   // Kien — Guild Grocery (UnionExchange: Mall building camera)
         100257,   // Cuthbert — Shard Store
         100284,   // Cassie — Ancient Relic Exchange
+        100259,   // Cassie — Void Relic Exchange
+        100272,   // Cassie — Illusion Relic Exchange
+        100278,   // Cassie — Ember Relic Exchange
+        100285,   // Cassie — Lightchase Relic Exchange
         100254,   // Grace — Module Exchange (talk option in game; the hub opens it with GoToFunc like the rest)
         100269,   // Harvey — Gear Exchange
         100247,   // Mason — Battle Will Exchange (talk option in game)
