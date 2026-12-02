@@ -329,6 +329,7 @@ public sealed partial class Plugin
         var e = DhCur; var s = DhSvcAt(i);
         if (e == null || s == null || s.Locked || !_services.Lua.Ready) return;
         if (s.FuncId == DhCookFunc) DhInstallCookFix();   // off-bench Culinary stalls after one dish without it (.CookFix.cs)
+        DhArmCharCam(s.FuncId);   // listed shops / crafts: frame the character, not a far-away building or bench (.CharCam.cs)
         _services.Lua.DoString(DhNpcOpenChunk(s.FuncId));
         var res = _services.Lua.ReadGlobalString("__stellarDHOpen") ?? "(no result)";
         if (res.StartsWith("OK", StringComparison.Ordinal))
@@ -337,6 +338,7 @@ public sealed partial class Plugin
             DhHide();
             return;
         }
+        DhDisarmCharCam(s.FuncId);   // no view opened: the one-shot camera flag must not linger
         _services.Log.Warning($"[DungeonHub] npc {e.Key} open func={s.FuncId} ({s.Name}) failed: {res}");
         DhSetNotice(LF(res.StartsWith("NO locked", StringComparison.Ordinal) ? "dh.npc.locked"
             : res.StartsWith("NO here", StringComparison.Ordinal) ? "dh.npc.notHere" : "dh.npc.failed", s.Name));
