@@ -329,7 +329,7 @@ public sealed partial class Plugin
         var e = DhCur; var s = DhSvcAt(i);
         if (e == null || s == null || s.Locked || !_services.Lua.Ready) return;
         if (s.FuncId == DhCookFunc) DhInstallCookFix();   // off-bench Culinary stalls after one dish without it (.CookFix.cs)
-        DhArmCharCam(s.FuncId);   // listed shops / crafts: frame the character, not a far-away building or bench (.CharCam.cs)
+        DhArmCharCam(s.FuncId);   // listed shops / crafts: keep the follow camera + show the player (.CharCam.cs)
         _services.Lua.DoString(DhNpcOpenChunk(s.FuncId));
         var res = _services.Lua.ReadGlobalString("__stellarDHOpen") ?? "(no result)";
         if (res.StartsWith("OK", StringComparison.Ordinal))
