@@ -61,6 +61,7 @@ public sealed partial class Plugin
     // (rows 2005/2050-2054). NOT nil: no view skips the camera on nil — each falls back to its DefaultCameraId
     // (cast_main_view :54-55 → 4000 = the CULINARY cam for every craft; cook_main_view :527/:595 → 4000, but getEntity
     // :504 tests camID ~= 4000 so nil picks the wrong bench entity 105; chemistry_main_view :30-32 → 4100).
+// Off-bench, Culinary has NO bench entity at all → its multi-dish cook stalls after one dish; patched in .CookFix.cs.
     private const string DhLifeCraftPro = "{ [501004] = {201, 4000}, [501005] = {202, 4100}, [501006] = {203, 4110}," +
                                           " [501007] = {204, 4120}, [501008] = {205, 4130}, [501009] = {206, 4140} }";
 
@@ -114,6 +115,9 @@ public sealed partial class Plugin
         { 1008000,  e = FP },                                                       -- Cassie
         { 1008214,  e = TAB .. '246' },                                             -- Cuthbert
         { 1008075,  e = TAB .. '209' },                                             -- Kalista
+        -- Reynal 'Mobius Merchant Guild': Merchant Guild Shop 100280 (MallTable 1518, Pickup Voucher shop) + voucher
+        -- recycling 106109 (RecycleTable 109, recycle_window); emblem = his SceneTagTable 1120 map tag
+        { 1008198,  e = 'ui/atlas/map/union_talk_50', f = TAB .. '86' },            -- Reynal
         { 21707005, e = CP .. '2',  f = LP .. 'refine',     pre = { 501005 } },     -- Maurice, Alchemy
         { 1008615,  e = CP .. '1',  f = LP .. 'magiccraft', pre = { 501007 } },     -- Hamilton, Gemcrafting
         { 1008646,  e = CP .. '6',  f = LP .. 'foundry',    pre = { 501006 } },     -- Gary, Smelting
@@ -327,6 +331,8 @@ public sealed partial class Plugin
     {
         var e = DhCur; var s = DhSvcAt(i);
         if (e == null || s == null || s.Locked || !_services.Lua.Ready) return;
+        if (s.FuncId == DhCookFunc) DhInstallCookFix();   // off-bench Culinary stalls after one dish without it (.CookFix.cs)
+        DhArmCharCam(s.FuncId);   // listed shops / crafts: keep the follow camera + show the player (.CharCam.cs)
         _services.Lua.DoString(DhNpcOpenChunk(s.FuncId));
         var res = _services.Lua.ReadGlobalString("__stellarDHOpen") ?? "(no result)";
         if (res.StartsWith("OK", StringComparison.Ordinal))
@@ -335,6 +341,7 @@ public sealed partial class Plugin
             DhHide();
             return;
         }
+        DhDisarmCharCam(s.FuncId);   // no view opened: the one-shot camera flag must not linger
         _services.Log.Warning($"[DungeonHub] npc {e.Key} open func={s.FuncId} ({s.Name}) failed: {res}");
         DhSetNotice(LF(res.StartsWith("NO locked", StringComparison.Ordinal) ? "dh.npc.locked"
             : res.StartsWith("NO here", StringComparison.Ordinal) ? "dh.npc.notHere" : "dh.npc.failed", s.Name));
