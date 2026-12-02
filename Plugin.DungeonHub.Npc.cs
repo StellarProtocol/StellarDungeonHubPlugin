@@ -115,6 +115,9 @@ public sealed partial class Plugin
         { 1008000,  e = FP },                                                       -- Cassie
         { 1008214,  e = TAB .. '246' },                                             -- Cuthbert
         { 1008075,  e = TAB .. '209' },                                             -- Kalista
+        -- Reynal 'Mobius Merchant Guild': Merchant Guild Shop 100280 (MallTable 1518, Pickup Voucher shop) + voucher
+        -- recycling 106109 (RecycleTable 109, recycle_window); emblem = his SceneTagTable 1120 map tag
+        { 1008198,  e = 'ui/atlas/map/union_talk_50', f = TAB .. '86' },            -- Reynal
         { 21707005, e = CP .. '2',  f = LP .. 'refine',     pre = { 501005 } },     -- Maurice, Alchemy
         { 1008615,  e = CP .. '1',  f = LP .. 'magiccraft', pre = { 501007 } },     -- Hamilton, Gemcrafting
         { 1008646,  e = CP .. '6',  f = LP .. 'foundry',    pre = { 501006 } },     -- Gary, Smelting
