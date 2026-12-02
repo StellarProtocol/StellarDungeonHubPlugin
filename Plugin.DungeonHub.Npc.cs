@@ -61,6 +61,7 @@ public sealed partial class Plugin
     // (rows 2005/2050-2054). NOT nil: no view skips the camera on nil — each falls back to its DefaultCameraId
     // (cast_main_view :54-55 → 4000 = the CULINARY cam for every craft; cook_main_view :527/:595 → 4000, but getEntity
     // :504 tests camID ~= 4000 so nil picks the wrong bench entity 105; chemistry_main_view :30-32 → 4100).
+// Off-bench, Culinary has NO bench entity at all → its multi-dish cook stalls after one dish; patched in .CookFix.cs.
     private const string DhLifeCraftPro = "{ [501004] = {201, 4000}, [501005] = {202, 4100}, [501006] = {203, 4110}," +
                                           " [501007] = {204, 4120}, [501008] = {205, 4130}, [501009] = {206, 4140} }";
 
@@ -327,6 +328,7 @@ public sealed partial class Plugin
     {
         var e = DhCur; var s = DhSvcAt(i);
         if (e == null || s == null || s.Locked || !_services.Lua.Ready) return;
+        if (s.FuncId == DhCookFunc) DhInstallCookFix();   // off-bench Culinary stalls after one dish without it (.CookFix.cs)
         _services.Lua.DoString(DhNpcOpenChunk(s.FuncId));
         var res = _services.Lua.ReadGlobalString("__stellarDHOpen") ?? "(no result)";
         if (res.StartsWith("OK", StringComparison.Ordinal))
