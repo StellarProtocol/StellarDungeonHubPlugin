@@ -18,6 +18,7 @@ namespace Stellar.DungeonHub;
 //      [, recIbs (the row's recommended IBS = SeasonLv[3] when in season, else 0; raid rows pad recText/firstClear)]
 //   M  one Master level of the SELECTED hero dungeon: diff, dungeonId, label, unlocked, rec, hasSolo, soloOk, soloWhy,
 //      match, counterKey, counterVal, counterZero, cleared (diff <= GetMasterDungeonMaxDiff) [, recIbs (its MT row)]
+//      [, firstClear (1 ready, 2 claimed, 0 no FirstPassAward)]
 //   W  World Boss: open, left, before, opensText, bossName, art, bossCfgId, haveInfo, log (.WorldBoss.cs)
 //   G  Guild Hunt: inGuild, open, left, before, actRem, actLim, art, (id, rec, rem, lim) × Normal/Hard, recIbs × 2
 //      (.GuildHunt.cs)
@@ -164,6 +165,7 @@ public sealed partial class Plugin
                     };
                     lv.TileVal = lv.CounterVal;   // "First clear": Cleared / Reward ready, never a count
                     if (f.Length > 14) lv.RecIbs = DcInt(f[14]);
+                    if (f.Length > 15) lv.FirstClear = DcInt(f[15], -1);   // as hero: 1 ready, 2 claimed, 0 none (Rewards tile)
                     _dhMaster.Add(lv);
                     break;
                 }
@@ -347,11 +349,13 @@ public sealed partial class Plugin
         if (e == null || e.Key == _dhSelKey[_dhTab]) return;
         _dhSelKey[_dhTab] = e.Key;
         DhFixSelection();
+        DhRwSync();   // an open Rewards card follows the pick (.Rewards.cs)
     }
 
     private void DhSelectTab(int tab)
     {
         if (tab == _dhTab) return;
+        DhRwClose();   // the Rewards card belongs to the tab it was opened on
         _dhTab = tab;
         _cfg.Set<int>("dungeon_hub_tab", tab);
         _cfg.Save();
@@ -367,6 +371,7 @@ public sealed partial class Plugin
         if (e == null || e.IsActivity || !DhHasLevel(e, idx)) return;
         _dhLevelIdx = idx;
         DhPickOf(e).Idx = idx;
+        DhRwSync();
     }
 
     // Master grid: a locked level is not clickable (the game snaps a locked pick back to max+1; we just ignore it).
@@ -380,6 +385,7 @@ public sealed partial class Plugin
         var p = DhPickOf(e);
         p.MasterDiff = diff;
         p.Idx = DhMasterIdx;
+        DhRwSync();
     }
 
     // ── live text ─────────────────────────────────────────────────────────────────────────────────────────────────

@@ -129,7 +129,8 @@ public sealed partial class Plugin
             new CellElement(DhTopPinned(new ConditionalElement(() => DhCur is { IsNpc: true }, DhNpcPanel(),   // NPC services (.Npc.cs)
                 new ConditionalElement(() => DhIsGh(DhCur), DhGhPanel(),                          // Guild Hunt: the dungeon look
                 new ConditionalElement(() => DhIsCm(DhCur), DhCmPanel(),                         // Bureau Commissions (.Commissions.cs)
-                new ConditionalElement(() => DhCur is { IsActivity: true }, DhActivityPanel(), DhDetailPanel()))))), Width: DhDetW),
+                new ConditionalElement(() => DhCur is { IsActivity: true }, DhActivityPanel(),
+                    DhRwHost(DhDetailPanel())))))), Width: DhDetW),   // + the Rewards overlay (.Rewards.Overlay.cs)
         }, Gap: DhGap),
         new ConditionalElement(() => _dhLive.Matching, DhBarMatching(), DhBarIdle()),
     }, Gap: DhGap);
