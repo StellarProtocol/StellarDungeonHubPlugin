@@ -119,7 +119,6 @@ public sealed partial class Plugin
         DhWarmTick();      // the first-open warm-up after entering the world, one stage per tick (.Prewarm.cs)
         DhSyncMouse();     // a bool compare; acts only on a change — loading screen / leaving the world (.Mouse.cs)
         if (!_dhShow && !_dhOpening) return;
-        DhRwTipMeasureTick();   // one-shot calibration log after an item tip opens (.Rewards.Tip.cs)
         DhPoll();
     }
 
