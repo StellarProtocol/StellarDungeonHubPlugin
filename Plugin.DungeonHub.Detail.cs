@@ -105,9 +105,10 @@ public sealed partial class Plugin
             new ColumnElement(new HudElement[] { DhInfoTiles() }, Gap: DhPanGap), Fill: true), Width: DhDetInW),
     }, Gap: 0.01f);
 
-    // Recommended · Your score · third tile: Normal / Hard "First clear" (Reward ready green / Claimed muted, v5), Master
-    // "First clear", Unstable / raid "Rewards left" ("0 / N · no rewards" muted: info only). Unstable's Recommended is the
-    // game's own text (RecommendFightValue is a meaningless 100 there).
+    // Recommended · Your score · Rewards (2026-12-03, user-approved drops overlay): the third tile is pressable and opens
+    // the Rewards card; its value keeps an Unstable / raid "Rewards left" counter exactly as the old tile showed it, else
+    // reads "First clear ready" (green) while a hero / Master first-clear reward is unclaimed, else "View drops"
+    // (.Rewards.Overlay.cs DhRwTileValue). Unstable's Recommended is the game's own text (RecommendFightValue is a meaningless 100 there).
     private HudElement DhInfoTiles() => new RowElement(new HudElement[]
     {
         DhTile(() => L("dh.tile.recommended"), () => DhCurLevel switch
@@ -118,14 +119,7 @@ public sealed partial class Plugin
             }, () => TextColor(), DhThirdW),
         DhTile(() => L("dh.tile.yourScore"), () => _dhLive.MyScore > 0 ? DhAsIbs(_dhMyTxt, _dhLive.MyScore, _dhLive.MyIbs, DhIbsColor()) : "—",
                DhScoreColor, DhThirdMidW),
-        DhTile(() => DhCurLevel?.CounterKey is { Length: > 0 } k ? k : L("dh.word.rewardsLeft"),
-               () => DhCurLevel?.TileVal is { Length: > 0 } v ? v : "—",
-               () => DhCurLevel switch
-               {
-                   { FirstClear: 1 } => DhGreen,
-                   { FirstClear: 2 } or { CounterZero: true } => MutedColor(),
-                   _ => TextColor(),
-               }, DhThirdW),
+        DhRwTile(DhThirdW),   // pressable "Rewards" → the drops overlay (.Rewards.Overlay.cs)
     }, Gap: DhPanGap);
 
     private HudElement DhPanelNoCaption(params HudElement[] children) => new BubbleElement(new ColumnElement(children, Gap: DhPanGap))

@@ -192,7 +192,8 @@ public sealed partial class Plugin
         if r then
           local sok, why = condOk(r.SingleAiCondition)
           rec('M', diff, SEL, r.DungeonTypeName, b(dunOn and diff <= maxD + 1), r.RecommendFightValue, b(r.SingleAiMode == 1), b(sok), why,
-            b(canMatch(SEL, diff)), 'First clear', done[diff] and 'Cleared' or 'Reward ready', 0, b(diff <= maxD), ibsOf(r))
+            b(canMatch(SEL, diff)), 'First clear', done[diff] and 'Cleared' or 'Reward ready', 0, b(diff <= maxD), ibsOf(r),
+            done[diff] and 2 or (try(function() return #r.FirstPassAward > 0 end, false) and 1 or 0))
         end
       end
     end) end

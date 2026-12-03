@@ -104,6 +104,7 @@ public sealed partial class Plugin
     private void DhHide()
     {
         _dhShow = false;
+        DhRwClose();   // the Rewards card never survives a hide (.Rewards.cs)
         _dhWin.SetVisible(false);
         DhSyncMouse();   // every hide ends here: ✕/Esc (OnClose), hotkey, close-on-action, logout (.Mouse.cs)
         DhStopCentring();
@@ -144,6 +145,7 @@ public sealed partial class Plugin
         _dhLastErr = "";
         DhParse(raw);
         DhFollowOpen();
+        DhRwSync();   // an open Rewards card: refetch only when the pick changed (Master rows arrive with this poll)
     }
 
     private string _dhLastErr = "";
