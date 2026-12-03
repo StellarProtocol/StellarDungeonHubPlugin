@@ -17,7 +17,6 @@
   "dc.hotkey.accept": "ダンジョン: 入場を承諾",
   "dc.hotkey.decline": "ダンジョン: 入場を辞退",
   "dc.hotkey.kidnap": "ダンジョン: 誘拐（リーダー）",
-  "dc.hotkey.toggle": "ダンジョン: 入場確認の置き換え切替",
   "dc.key": "キー: 残り{0}",
   "dc.readyOf": "/ {0} 準備完了",
   "dc.s.allReady": "全員準備完了",

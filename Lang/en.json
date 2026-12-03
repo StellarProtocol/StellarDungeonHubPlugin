@@ -17,7 +17,6 @@
   "dc.hotkey.accept": "Dungeon: Accept Entry",
   "dc.hotkey.decline": "Dungeon: Decline Entry",
   "dc.hotkey.kidnap": "Dungeon: Kidnap (Leader)",
-  "dc.hotkey.toggle": "Dungeon: Toggle Confirm Replacement",
   "dc.key": "Key: {0} left",
   "dc.readyOf": "/ {0} ready",
   "dc.s.allReady": "Everyone is ready",

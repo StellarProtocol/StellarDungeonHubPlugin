@@ -8,7 +8,7 @@ namespace Stellar.DungeonHub;
 // vote AND match found) with a house-style window. User-approved design 2026-11-06 (prototype v3). Game facts:
 // Knowledge Base\Dungeon-Confirm-Replacement.md.
 //
-// Files: this one = config, hotkey, the 200 ms tick / state machine. .Lua = the OpenView/CloseView
+// Files: this one = config, the 200 ms tick / state machine. .Lua = the OpenView/CloseView
 // wrappers, the poll chunk and the action calls. .Model = snapshot parse. .Window / .Raid = the two layouts. .Art = art,
 // icons and the generated glyph PNGs. .Preview = fake data for checking the look without a party. .Sound / .SoundFiles =
 // our open sound + countdown ticks (replacing the game's MatchAudio cue) and the user's own sound files. .Settings = the
@@ -24,7 +24,7 @@ public sealed partial class Plugin
     private const float DcFallbackSec = 1.5f, DcHoldSec = 3f, DcArmSec = 3f;
 
     private IWindowControl _dcSettingsWindow = null!;
-    private IDisposable? _dcHotkey, _dcTick;
+    private IDisposable? _dcTick;
     private bool _dcReplace;
 
     // ── state of the request on screen ────────────────────────────────────────────────────────────────────────────
@@ -52,11 +52,9 @@ public sealed partial class Plugin
         InitDcWindows();   // Plugin.DungeonConfirm.Window.cs
         InitDcSound();     // Plugin.DungeonConfirm.Sound.cs (open sound + countdown ticks)
 
-        // Registered UNBOUND (null default key) — discoverable/rebindable in the hotkey settings, user assigns the key.
-        _dcHotkey = _services.Hotkeys.DeclareAction(
-            new HotkeyAction("dungeonhub.confirm-toggle", L("dc.hotkey.toggle"), null),
-            callback: () => { if (_services.ClientState.Phase == GamePhase.World) ApplyDcReplace(!_dcReplace); });
-        InitDcActionHotkeys();   // Accept / Decline / Kidnap, also unbound (.DungeonConfirm.Hotkeys.cs)
+        // Accept / Decline / Kidnap, registered UNBOUND — the user assigns the keys (.DungeonConfirm.Hotkeys.cs). The ON/OFF
+        // switch has no hotkey (removed 2026-12-03, user decision); it lives in the settings window only.
+        InitDcActionHotkeys();
 
         _services.ClientState.Logout       += OnDcLogout;
         _services.ClientState.SceneChanged += OnDcSceneChanged;
@@ -69,7 +67,6 @@ public sealed partial class Plugin
     private void DisposeDungeonConfirm()
     {
         _dcTick?.Dispose();
-        _dcHotkey?.Dispose();
         DisposeDcActionHotkeys();
         DcStopCentring();
         DisposeDcArt();   // the composed raid art RT + its blend material (.ArtCompose.cs)
