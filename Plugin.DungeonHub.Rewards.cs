@@ -19,8 +19,9 @@ public sealed partial class Plugin
 {
     private sealed class DhRwItem
     {
+        // No "probable" flag: the game marks whole award PACKAGES as Probability, so a per-item "%" was misleading (user
+        // 2026-12-03). The vm's probable entries ARE included (checked in game), they just aren't marked.
         public int Id, Quality;
-        public bool Probable;            // PrevDropType 1 (Probability) — the game's own "%" corner (common/item.lua:98)
         public string Name = "", Count = "";
     }
 
@@ -40,7 +41,12 @@ public sealed partial class Plugin
         DhRwSync();
     }
 
-    private void DhRwClose() => _dhRwOpen = false;
+    // Every way the card goes away ends here (✕, scrim, tab switch, DhHide incl. logout) → the game's item tip goes too.
+    private void DhRwClose()
+    {
+        _dhRwOpen = false;
+        DhRwTipClose();   // .Rewards.Tip.cs
+    }
 
     // What the current pick would fetch. False = no dungeon level picked (activity / NPC / Master rows not polled yet).
     private bool DhRwKeyNow(out char kind, out int id, out int diff, out bool zero)
@@ -79,6 +85,7 @@ public sealed partial class Plugin
 
     private void DhRwFetch(char kind, int id, int diff, bool zero)
     {
+        DhRwTipClose();   // the rows are about to change under the open tip
         _dhRwFirst.Clear(); _dhRwEvery.Clear();
         _dhRwLoaded = true;   // even on an error: the key is not retried until the pick changes (no per-poll Lua spam)
         string call = DhRwCall(kind, id, diff, zero);
@@ -104,18 +111,27 @@ public sealed partial class Plugin
             int num = DcInt(f[2]), ext = DcInt(f[3]);
             var it = new DhRwItem
             {
-                Id = DcInt(f[1]), Probable = f[4] == "1", Quality = DcInt(f[5]), Name = f[6], Count = DhRwCount(num, ext),
+                Id = DcInt(f[1]), Quality = DcInt(f[5]), Name = f[6], Count = DhRwCount(num, ext),
             };
             (f[0] == "F" ? _dhRwFirst : _dhRwEvery).Add(it);
         }
-        // ⏳ TEMPORARY (remove once verified in game): the decompile of the PreviewItem branch (awardpreview_vm.lua:145)
-        // suggests the game drops Probable entries there — the ids show what the vm really returned. Developer Mode only.
-        if (_services.Framework.DeveloperMode)
+        DhRwSortByQuality(_dhRwFirst);
+        DhRwSortByQuality(_dhRwEvery);
+        // the row pools are fixed (.Rewards.Overlay.cs); after the sort a cut drops the LOWEST-rarity rows
+        if (_dhRwFirst.Count > DhRwFirstMax || _dhRwEvery.Count > DhRwEveryMax)
+            _services.Log.Warning($"[DhRewards] {key}: {_dhRwFirst.Count}/{_dhRwEvery.Count} items, rows cut at {DhRwFirstMax}/{DhRwEveryMax}");
+    }
+
+    // Highest rarity first within a group (user 2026-12-03); ties keep the game's config order. List.Sort is NOT stable,
+    // so a plain insertion sort (a dozen items, once per fetch).
+    private static void DhRwSortByQuality(List<DhRwItem> list)
+    {
+        for (int i = 1; i < list.Count; i++)
         {
-            var sb = new System.Text.StringBuilder();
-            foreach (var it in _dhRwFirst) sb.Append(" F").Append(it.Id).Append(it.Probable ? "%" : "");
-            foreach (var it in _dhRwEvery) sb.Append(" P").Append(it.Id).Append(it.Probable ? "%" : "");
-            _services.Log.Info($"[DhRewards] {key} n={_dhRwFirst.Count + _dhRwEvery.Count} ids={sb}");
+            var it = list[i];
+            int j = i - 1;
+            while (j >= 0 && list[j].Quality < it.Quality) { list[j + 1] = list[j]; j--; }
+            list[j + 1] = it;
         }
     }
 
@@ -147,12 +163,23 @@ public sealed partial class Plugin
         return i < list.Count ? list[i] : null;
     }
 
-    // Item quality → the icon ring (ItemTable.Quality 1 white … 5 gold; the mockup's colours). 0 / unknown = muted.
-    private static readonly ColorRgba DhQGreen = Rgb(0x5fd38d), DhQBlue = Rgb(0x5aa9ff),
-        DhQPurple = Rgb(0xb385ff), DhQGold = Rgb(0xffb347);
-
-    private ColorRgba DhRwQualityColor(int q) => q switch
+    // Item rarity, exactly as the GAME draws it. ItemTable.Quality is 0-based: E.ItemQuality = {White 0, Green 1, Blue 2,
+    // Purple 3, Yellow 4, Red 5} (common\enum_define.lua:106) — so the reward lists' blue < purple < gold = 2 / 3 / 4.
+    //   Frame sprite: the item tile's own quality frame, Z.ConstValue.Item.ItemQualityPath .. quality =
+    //                 "ui/atlas/permanent/item_quality_<q>" (common\const_value.lua:185, set by item_binder.lua:470).
+    //   Ring colour:  E.ItemQualityColor (common\enum_define.lua:124) — drawn too, so the rarity still shows if the sprite
+    //                 fails to load.
+    private static readonly string[] DhQFramePath =
     {
-        2 => DhQGreen, 3 => DhQBlue, 4 => DhQPurple, >= 5 => DhQGold, 1 => Mix(TextColor(), MutedColor(), 0.4f), _ => MutedColor(),
+        "ui/atlas/permanent/item_quality_0", "ui/atlas/permanent/item_quality_1", "ui/atlas/permanent/item_quality_2",
+        "ui/atlas/permanent/item_quality_3", "ui/atlas/permanent/item_quality_4", "ui/atlas/permanent/item_quality_5",
     };
+
+    private static readonly ColorRgba[] DhQColor =
+    {
+        Rgb(0xa4aab2), Rgb(0x89bd92), Rgb(0xadcaff), Rgb(0xab85f6), Rgb(0xeed335), Rgb(0xef8e60),
+    };
+
+    private static ColorRgba DhRwQualityColor(int q) => DhQColor[Math.Clamp(q, 0, DhQColor.Length - 1)];
+    private static string DhRwQualityFrame(int q) => DhQFramePath[Math.Clamp(q, 0, DhQFramePath.Length - 1)];
 }

@@ -5,31 +5,33 @@ using Stellar.Abstractions.Services;
 namespace Stellar.DungeonHub;
 
 // Dungeons hub — the Rewards tile + overlay UI (approved mockup _scratch\prototypes\dungeon-hub-drops-overlay.html, states
-// 1–3; the mock is drawn at window px, so its sizes are used as-is). Data: .Rewards.cs.
+// 1–3; the mock is drawn at window px, so its sizes are used as-is; reworked after the first in-game test 2026-12-03:
+// one column, bigger icons, no "%" mark / footer hint, click → the game's item tip). Data: .Rewards.cs; tip: .Rewards.Tip.cs.
 //
 //   Tile     the detail panel's third info tile, same 210 × 66 slot as before: accent 16 % fill (26 % on hover) + a 1.5 px
 //            accent ring + a bold "›" on the right; "Rewards" over "First clear ready" (green) / "View drops".
 //   Overlay  a LayerStackElement (fw 2.33) around the dungeon / raid detail panel ONLY (the list stays usable, and
 //            picking there updates the card): a rounded dark scrim the panel's size (a Selectable: a click on it
-//            closes) holding the card inset 20 px — header (bold "Rewards", muted "<dungeon> · <difficulty>", round ✕),
-//            a fixed-height scroll with the FIRST CLEAR · READY and EVERY CLEAR groups (2-column named rows), and the
-//            "%" footer hint. The card itself is a no-op Selectable, so a click on it never reaches the scrim's close.
-//            The scrim is the layer's CONTENT, not StackLayer.Background: Background fills the stack rect with square
-//            corners, which would darken the window behind the panel's rounded corners.
+//            closes) holding the card inset 20 px — a fixed header (bold "Rewards", muted "<dungeon> · <difficulty>",
+//            round ✕) over a fixed-height scroll with the FIRST CLEAR · READY and EVERY CLEAR groups: ONE column of
+//            full-card-width rows (56 px pitch = 54 px tile + the 2 px tile gap), so names show in full. The card itself is
+//            a no-op Selectable, so a click on it never reaches the scrim's close. The scrim is the layer's CONTENT, not
+//            StackLayer.Background: Background fills the stack rect with square corners, which would darken the window
+//            behind the panel's rounded corners.
 //
 // Item rows are a fixed pool (DhRwFirstMax / DhRwEveryMax slots, built once with the window); a slot past the list's
 // end is hidden by its Conditional. Rows only read cached strings / ints per frame (no allocation).
 public sealed partial class Plugin
 {
-    private const int DhRwFirstMax = 12, DhRwEveryMax = 24;   // 6 / 12 rows of two; more → cut (logged in dev mode)
+    // 48 slots: the game's lists run ~5–15 items; a longer list is cut (warned once per fetch, .Rewards.cs).
+    private const int DhRwFirstMax = 12, DhRwEveryMax = 36;
     private static readonly float DhRwInset = DcSE(12f), DhRwCardPad = DcSE(10f);                             // 20 · 16
     private static readonly float DhRwCardW = DcSE(700f) - 24f - DcSE(250f) - DcSE(8f) - 2f * DcSE(12f);      // 644
     private static readonly float DhRwInW = DhRwCardW - 2f * DcSE(10f);                                       // 612
-    private static readonly float DhRwHeadH = DcSE(38f), DhRwFootH = DcSE(16f), DhRwXW = DcSE(25f);           // 60 · 26 · 40
-    private static readonly float DhRwRowH = DcSE(29f), DhRwSlot = DcSE(24f), DhRwIcon = DcSE(19f);           // 46 · 38 · 30
-    private static readonly float DhRwRowGap = DcS(3f), DhRwColGap = DcS(6f), DhRwLane = 10f;                 // 5 · 10 · 10
-    private static readonly float DhRwColW = MathF.Floor((DhRwInW - DhRwLane - DcS(6f)) / 2f);               // 296
-    private static readonly float DhRwBadgeW = DcSE(10f), DhRwBadgeH = DcSE(9f);                              // 16 · 14
+    private static readonly float DhRwHeadH = DcSE(38f), DhRwXW = DcSE(25f);                                  // 60 · 40
+    private static readonly float DhRwRowH = DcSE(34f), DhRwSlot = DcSE(30f), DhRwIcon = DcSE(24f);           // 54 · 48 · 38
+    private const float DhRwRowGap = 2f, DhRwLane = 10f;                                                       // tile gap · scroll lane
+    private static readonly float DhRwRowW = DhRwInW - DhRwLane;                                               // 602
     private static readonly int DhFsChev = DcSi(18f);                                                         // 29
 
     private ColorRgba DhRwCardFill() => Mix(PanelColor(), DcTile(), 0.5f);
@@ -98,16 +100,16 @@ public sealed partial class Plugin
         FillColorFn = () => Fade(DhRwScrimFill()), CornerRadius = DhRadius, PaddingX = 0f, PaddingY = 0f, MaxWidth = DhDetW,
     };
 
-    // Card height = the detail panel's (DhColsH) minus the two insets; the scroll takes what the header / footer leave.
+    // Card height = the detail panel's (DhColsH) minus the two insets; the scroll takes what the header leaves. The header
+    // sits OUTSIDE the scroll, so it stays put while the list scrolls.
     private HudElement DhRwCard()
     {
         float cardH = DhColsH - 2f * DhRwInset;
-        float scrollH = cardH - 2f * DhRwCardPad - DhRwHeadH - DhRwFootH - 2f * DhPanGap;
+        float scrollH = cardH - 2f * DhRwCardPad - DhRwHeadH - DhPanGap;
         return new CellElement(new BubbleElement(new SelectableElement(new ColumnElement(new HudElement[]
             {
                 DhRwHeader(),
                 new ScrollElement(DhRwBody(), scrollH) { FixedHeight = true },
-                DhRwFooter(),
             }, Gap: DhPanGap), OnClick: DhNoop) { Bare = true })
             {
                 FillColorFn = () => Fade(DhRwCardFill()),
@@ -147,28 +149,20 @@ public sealed partial class Plugin
             }, Width: DhRwXW);
     }
 
-    private HudElement DhRwFooter() => new RowElement(new HudElement[]
-    {
-        new SpacerElement(0f, DhRwFootH),
-        DcBold(() => "%", () => DhAmber, DhFsTag),
-        new SpacerElement(DcS(4f), 0f),
-        DcSmall(() => L("dh.rw.hint"), MutedColor, DhFsTag, DhRwInW - DcSE(16f)),
-    }, Gap: 0.01f);
-
-    // Scroll content: [FIRST CLEAR · READY + grid] [EVERY CLEAR + grid] or the empty line. Nothing shows while loading.
+    // Scroll content: [FIRST CLEAR · READY + rows] [EVERY CLEAR + rows] or the empty line. Nothing shows while loading.
     private HudElement DhRwBody() => new ColumnElement(new HudElement[]
     {
-        new SpacerElement(DhRwInW - DhRwLane, DcS(2f)),
+        new SpacerElement(DhRwRowW, DcS(2f)),
         new ConditionalElement(() => DhRwShowFirst, new ColumnElement(new HudElement[]
         {
             DhRwCaption(() => L("dh.rw.firstReady"), () => DhGreen),
-            DhRwGrid(first: true, DhRwFirstMax),
+            DhRwRows(first: true, DhRwFirstMax),
             new SpacerElement(0f, DcS(6f)),
         }, Gap: DcS(5f))),
         new ConditionalElement(() => DhRwShowEvery, new ColumnElement(new HudElement[]
         {
             DhRwCaption(() => L("dh.rw.every"), MutedColor),
-            DhRwGrid(first: false, DhRwEveryMax),
+            DhRwRows(first: false, DhRwEveryMax),
         }, Gap: DcS(5f))),
         new ConditionalElement(() => DhRwEmpty,
             DcSmall(() => L("dh.rw.empty"), MutedColor, DhFsSmall)),
@@ -179,31 +173,27 @@ public sealed partial class Plugin
         new SpacerElement(0f, DcSE(14f)), DcBold(text, color, DhFsTag),
     }, Gap: 0.01f);
 
-    private HudElement DhRwGrid(bool first, int max)
+    private HudElement DhRwRows(bool first, int max)
     {
-        var rows = new HudElement[max / 2];
-        for (int r = 0; r < rows.Length; r++)
+        var rows = new HudElement[max];
+        for (int r = 0; r < max; r++)
         {
-            int a = 2 * r, b = 2 * r + 1;
-            rows[r] = new ConditionalElement(() => (first ? _dhRwFirst : _dhRwEvery).Count > a, new RowElement(new HudElement[]
-            {
-                DhRwRow(first, a),
-                new SpacerElement(DhRwColGap, 0f),
-                new ConditionalElement(() => (first ? _dhRwFirst : _dhRwEvery).Count > b, DhRwRow(first, b),
-                    new SpacerElement(DhRwColW, DhRwRowH)),
-            }, Gap: 0.01f));
+            int i = r;
+            rows[r] = new ConditionalElement(() => (first ? _dhRwFirst : _dhRwEvery).Count > i, DhRwRow(first, i));
         }
         return new ColumnElement(rows, Gap: DhRwRowGap);
     }
 
-    // One named row: quality-ringed icon (+ amber "%" corner when Probable) · bold name (fills, ellipsizes) · muted count.
-    // The Column's full-width strut gives the row its 296 px so the weighted name cell takes the slack (FillEllipsized).
+    // One full-width row: the game's quality frame + icon · bold name (fills; ellipsizes only past ~500 px) · muted
+    // right-aligned "×N". The whole row is the click target → the game's item tip (.Rewards.Tip.cs), with a hover wash.
+    // The Column's full-width strut gives the row its width so the weighted name cell takes the slack (FillEllipsized).
     private HudElement DhRwRow(bool first, int i)
     {
         int slot = (first ? 0 : DhRwFirstMax) + i;
-        return new CellElement(new BubbleElement(new ColumnElement(new HudElement[]
+        var hover = new DcHover();
+        return new CellElement(new BubbleElement(new SelectableElement(new ColumnElement(new HudElement[]
             {
-                new SpacerElement(DhRwColW, 0.01f),
+                new SpacerElement(DhRwRowW, 0.01f),
                 new RowElement(new HudElement[]
                 {
                     new SpacerElement(DcS(2f), DhRwRowH),
@@ -215,48 +205,41 @@ public sealed partial class Plugin
                     DcBold(() => DhRwAt(first, i)?.Count ?? "", MutedColor, DhFsTiny),
                     new SpacerElement(DhPanGap, 0f),
                 }, Gap: 0.01f),
-            }, Gap: 0.01f))
+            }, Gap: 0.01f), OnClick: DhNoop)
             {
-                FillColorFn = () => Fade(DcTile()), CornerRadius = DcS(5f), PaddingX = 0f, PaddingY = 0f, MaxWidth = DhRwColW,
-            }, Width: DhRwColW);
+                Bare = true, OnHover = o => hover.On = o,
+                OnClickWithRect = r => DhRwTipOpen(first, i, r),
+            })
+            {
+                FillColorFn = () => Fade(hover.On ? Over(Menu.MenuText with { A = 0.07f }, DcTile()) : DcTile()),
+                CornerRadius = DcS(5f), PaddingX = 0f, PaddingY = 0f, MaxWidth = DhRwRowW,
+            }, Width: DhRwRowW);
     }
 
     private readonly UvRect[] _dhRwUv = new UvRect[DhRwFirstMax + DhRwEveryMax];
+    private readonly UvRect[] _dhRwFrameUv = new UvRect[DhRwFirstMax + DhRwEveryMax];
 
+    // 48 px box: the GAME's quality frame sprite (item_quality_<q>, .Rewards.cs) stretched to the box, the item icon
+    // centred on top (a click-through layer), and a 2 px ring in the game's quality colour so the rarity still reads if
+    // the frame sprite doesn't load.
     private HudElement DhRwIconSlot(bool first, int i, int slot)
     {
         float side = (DhRwSlot - DhRwIcon) / 2f;
-        HudElement box = new CellElement(new BubbleElement(new RowElement(new HudElement[]
-            {
-                new SpacerElement(side, DhRwSlot),
-                new GameTextureElement(() => DhRwAt(first, i) is { Id: > 0 } it ? _services.GameAssets.LoadItemIcon(it.Id, out _dhRwUv[slot]) : null,
-                    (int)DhRwIcon, (int)DhRwIcon, () => _dhRwUv[slot]) { CornerRadius = (int)DcS(3f) },
-                new SpacerElement(side, DhRwSlot),
-            }, Gap: 0.01f, Justify: RowJustify.Center))
+        var frame = new GameTextureElement(
+            () => DhRwAt(first, i) is { } it ? _services.GameAssets.LoadByPath(DhRwQualityFrame(it.Quality), out _dhRwFrameUv[slot]) : null,
+            (int)DhRwSlot, (int)DhRwSlot, () => _dhRwFrameUv[slot]) { CornerRadius = (int)DcS(5f) };
+        var icon = new RowElement(new HudElement[]
+        {
+            new SpacerElement(side, DhRwSlot),
+            new GameTextureElement(() => DhRwAt(first, i) is { Id: > 0 } it ? _services.GameAssets.LoadItemIcon(it.Id, out _dhRwUv[slot]) : null,
+                (int)DhRwIcon, (int)DhRwIcon, () => _dhRwUv[slot]),   // square: one rounded mask per row (the frame) is enough
+            new SpacerElement(side, DhRwSlot),
+        }, Gap: 0.01f, Justify: RowJustify.Center);
+        return new CellElement(new BubbleElement(new LayerStackElement(frame, new StackLayer(icon)))
             {
                 FillColorFn = () => Fade(Mix(PanelColor(), new ColorRgba(0f, 0f, 0f), 0.3f)),
                 OutlineColorFn = () => FadeRing(DhRwQualityColor(DhRwAt(first, i)?.Quality ?? 0)),
                 OutlineWidth = 2f, CornerRadius = DcS(5f), PaddingX = 0f, PaddingY = 0f, MaxWidth = DhRwSlot,
             }, Width: DhRwSlot);
-        // the amber "%" corner, top-left (decorative layer: click-through)
-        var badge = new ColumnElement(new HudElement[]
-        {
-            new SpacerElement(DhRwSlot, DcS(2f)),
-            new RowElement(new HudElement[]
-            {
-                new SpacerElement(DcS(2f), DhRwBadgeH),
-                new CellElement(new BubbleElement(new RowElement(new HudElement[]
-                    {
-                        new SpacerElement(0f, DhRwBadgeH),
-                        DcBold(() => "%", () => DhAmber, DcSi(8f), DhRwBadgeW, TextAlign.Center),
-                    }, Gap: 0.01f, Justify: RowJustify.Center))
-                    {
-                        FillColorFn = () => Fade(new ColorRgba(0f, 0f, 0f, 0.7f)), CornerRadius = DcS(2f), PaddingX = 0f, PaddingY = 0f,
-                        MaxWidth = DhRwBadgeW,
-                    }, Width: DhRwBadgeW),
-            }, Gap: 0.01f),
-            new SpacerElement(DhRwSlot, DhRwSlot - DcS(2f) - DhRwBadgeH),
-        }, Gap: 0.01f);
-        return new LayerStackElement(box, new StackLayer(badge) { Visible = () => DhRwAt(first, i) is { Probable: true } });
     }
 }

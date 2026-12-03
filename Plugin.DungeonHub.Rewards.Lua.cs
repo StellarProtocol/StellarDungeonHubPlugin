@@ -11,7 +11,7 @@ namespace Stellar.DungeonHub;
 // The ids go through the GAME's awardpreview vm (GetAllAwardPreListByIds, awardpreview_vm.lua:407), so gender / class
 // limits, level-up packages and owned items are filtered exactly as on the game's pages. Per entry: awardId (item id),
 // awardNum, awardNumExtend, PrevDropType (E.AwardPrevDropType 0 Definitely, 1 Probability, 2 Multipe) + the item's
-// ItemTable Name / Quality.
+// ItemTable Name / Quality. (dropType is still emitted but no longer shown: the game flags whole packages — DhRwItem.)
 //
 // Lua never calls C#: the function is compiled ONCE into _G (DcPoll's recipe, Plugin.DungeonConfirm.Lua.cs) and each
 // fetch is a one-line call that parks one string in _G.__stellarDHRw, read back with ReadGlobalString (ILua is type-strict:
