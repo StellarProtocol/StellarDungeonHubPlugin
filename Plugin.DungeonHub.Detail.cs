@@ -106,9 +106,9 @@ public sealed partial class Plugin
     }, Gap: 0.01f);
 
     // Recommended · Your score · Rewards (2026-12-03, user-approved drops overlay): the third tile is pressable and opens
-    // the Rewards card; it reads "First clear ready" (green) while a hero / Master first-clear reward is unclaimed, else
-    // "View drops". It replaced the "First clear" / "Rewards left" tile — Unstable / raid reward counts stay on the list
-    // row's sub-line. Unstable's Recommended is the game's own text (RecommendFightValue is a meaningless 100 there).
+    // the Rewards card; its value keeps an Unstable / raid "Rewards left" counter exactly as the old tile showed it, else
+    // reads "First clear ready" (green) while a hero / Master first-clear reward is unclaimed, else "View drops"
+    // (.Rewards.Overlay.cs DhRwTileValue). Unstable's Recommended is the game's own text (RecommendFightValue is a meaningless 100 there).
     private HudElement DhInfoTiles() => new RowElement(new HudElement[]
     {
         DhTile(() => L("dh.tile.recommended"), () => DhCurLevel switch

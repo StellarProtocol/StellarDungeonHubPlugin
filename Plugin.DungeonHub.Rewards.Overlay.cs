@@ -36,6 +36,25 @@ public sealed partial class Plugin
     private ColorRgba DhRwScrimFill() => Mix(Menu.MenuBackground, new ColorRgba(0f, 0f, 0f), 0.7f) with { A = 0.72f };
 
     // ── the tile (Detail.cs DhInfoTiles, third slot) ───────────────────────────────────────────────────────────────
+    // Value priority: a reward COUNTER (Unstable / raid "Rewards left": FirstClear -1 + a parsed tile value) keeps the old
+    // tile's text and colour exactly ("2 / 2"; "0 / N · no rewards" muted — DhCounterText, built at parse); else an
+    // unclaimed hero / Master first clear → "First clear ready" (green); else "View drops". Per-frame: cached strings only.
+    private static bool DhRwIsCounter(DhLevel? l) => l is { FirstClear: < 0, TileVal.Length: > 0 };
+
+    private string DhRwTileValue()
+    {
+        var l = DhCurLevel;
+        if (DhRwIsCounter(l)) return l!.TileVal;
+        return L(l is { FirstClear: 1 } ? "dh.rw.fcReady" : "dh.rw.viewDrops");
+    }
+
+    private ColorRgba DhRwTileColor()
+    {
+        var l = DhCurLevel;
+        if (DhRwIsCounter(l)) return l!.CounterZero ? MutedColor() : TextColor();
+        return l is { FirstClear: 1 } ? DhGreen : TextColor();
+    }
+
     private HudElement DhRwTile(float w)
     {
         var hover = new DcHover();
@@ -47,8 +66,7 @@ public sealed partial class Plugin
                 new CellElement(new ColumnElement(new HudElement[]
                 {
                     new TextElement(() => L("dh.rw.title"), Color: () => MutedColor(), NoWrap: true, FontSize: DhFsSub) { Ellipsize = true },
-                    new TextElement(() => L(DhCurLevel is { FirstClear: 1 } ? "dh.rw.fcReady" : "dh.rw.viewDrops"),
-                        Color: () => DhCurLevel is { FirstClear: 1 } ? DhGreen : TextColor(), NoWrap: true, FontSize: DhFsBody)
+                    new TextElement(DhRwTileValue, Color: () => DhRwTileColor(), NoWrap: true, FontSize: DhFsBody)
                         { Bold = true, Ellipsize = true },
                 }, Gap: DcS(1f)), Width: inner),
                 DcDrop(DcBold(() => "›", () => EnsureContrast(Menu.MenuAccent, fill(), 3f), DhFsChev, chevW, TextAlign.Center)),
