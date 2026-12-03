@@ -12,7 +12,7 @@ namespace Stellar.DungeonHub;
 // wrappers, the poll chunk and the action calls. .Model = snapshot parse. .Window / .Raid = the two layouts. .Art = art,
 // icons and the generated glyph PNGs. .Preview = fake data for checking the look without a party. .Sound / .SoundFiles =
 // our open sound + countdown ticks (replacing the game's MatchAudio cue) and the user's own sound files. .Settings = the
-// settings window.
+// settings window. .Hotkeys = the Accept / Decline / Kidnap hotkeys.
 //
 // Flow: ON → the Lua wrapper stashes every OpenView('team_enter') instead of opening it. The tick polls the stash; a new
 // seq = a new request → once a valid snapshot parses, show our window (front + centred, .Centre). No valid snapshot within
@@ -56,6 +56,7 @@ public sealed partial class Plugin
         _dcHotkey = _services.Hotkeys.DeclareAction(
             new HotkeyAction("dungeonhub.confirm-toggle", L("dc.hotkey.toggle"), null),
             callback: () => { if (_services.ClientState.Phase == GamePhase.World) ApplyDcReplace(!_dcReplace); });
+        InitDcActionHotkeys();   // Accept / Decline / Kidnap, also unbound (.DungeonConfirm.Hotkeys.cs)
 
         _services.ClientState.Logout       += OnDcLogout;
         _services.ClientState.SceneChanged += OnDcSceneChanged;
@@ -69,6 +70,7 @@ public sealed partial class Plugin
     {
         _dcTick?.Dispose();
         _dcHotkey?.Dispose();
+        DisposeDcActionHotkeys();
         DcStopCentring();
         DisposeDcArt();   // the composed raid art RT + its blend material (.ArtCompose.cs)
         DisposeDcSound(); // stop playback + end the audio thread (.Sound.cs)
